@@ -20,7 +20,9 @@ ENV AGENT_BROWSER_ARGS="--no-sandbox,--disable-dev-shm-usage,--disable-gpu"
 COPY package.json tsconfig.json ./
 COPY src ./src
 
-RUN npm install \
+# npm 12 blocks dependency postinstalls unless listed in package.json allowScripts.
+RUN npm install -g npm@12.2.2 \
+  && npm install --foreground-scripts \
   && npm run build \
   && npm prune --omit=dev \
   && npm cache clean --force

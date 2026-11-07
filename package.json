@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.0.0",
+    "npm": ">=12.2.0"
   },
   "description": "Autonomous browser automation via agent-browser and an LLM tool loop",
   "scripts": {
@@ -23,5 +24,9 @@
     "@types/node": "^22.13.4",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3"
+  },
+  "allowScripts": {
+    "agent-browser@0.41.2": true,
+    "esbuild@0.28.2": true
   }
 }
