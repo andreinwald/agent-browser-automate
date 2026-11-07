@@ -7,6 +7,7 @@ import {
   isStepCount,
   type StopCondition,
 } from "ai";
+import { MAX_STEPS } from "./config.js";
 import { createLlmModel } from "./llm.js";
 import { createBrowserTools } from "./tools.js";
 import type { BrowserSession } from "./browser.js";
@@ -15,14 +16,6 @@ const SYSTEM_INSTRUCTIONS = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), "system.md"),
   "utf8",
 ).trim();
-
-function envInt(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (raw === undefined || raw === "") return fallback;
-  const n = Number.parseInt(raw, 10);
-  if (Number.isNaN(n) || n < 1) return fallback;
-  return n;
-}
 
 export type RunAgentOptions = {
   session: BrowserSession;
@@ -40,11 +33,9 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   const { session, prompt, abortSignal, onStep } = options;
   const model = createLlmModel();
   const tools = createBrowserTools(session);
-  const maxSteps = envInt("MAX_STEPS", 80);
-
   const stopWhen: StopCondition<typeof tools>[] = [
     hasToolCall("finish_task"),
-    isStepCount(maxSteps),
+    isStepCount(MAX_STEPS),
   ];
 
   let stepNumber = 0;

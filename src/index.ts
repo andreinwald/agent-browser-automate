@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { runAgent } from "./agent.js";
 import { BrowserSession } from "./browser.js";
+import { MAX_RUN_MS } from "./config.js";
 
 function parseCli(argv: string[]): { prompt: string; headed: boolean } {
   const args = [...argv];
@@ -24,23 +25,14 @@ function parseCli(argv: string[]): { prompt: string; headed: boolean } {
   return { prompt, headed };
 }
 
-function envInt(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (raw === undefined || raw === "") return fallback;
-  const n = Number.parseInt(raw, 10);
-  if (Number.isNaN(n) || n < 1) return fallback;
-  return n;
-}
-
 async function main(): Promise<void> {
   const { prompt, headed } = parseCli(process.argv.slice(2));
-  const maxRunMs = envInt("MAX_RUN_MS", 600_000);
   const session = new BrowserSession({ headed });
-  const abort = AbortSignal.timeout(maxRunMs);
+  const abort = AbortSignal.timeout(MAX_RUN_MS);
 
   console.error(`[agent] session=${session.sessionId} headed=${headed}`);
   console.error(`[agent] task: ${prompt}`);
-  console.error(`[agent] timeout=${maxRunMs}ms`);
+  console.error(`[agent] timeout=${MAX_RUN_MS}ms`);
 
   try {
     const result = await runAgent({
