@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   ToolLoopAgent,
   hasToolCall,
@@ -8,15 +11,10 @@ import { createLlmModel } from "./llm.js";
 import { createBrowserTools } from "./tools.js";
 import type { BrowserSession } from "./browser.js";
 
-const SYSTEM_INSTRUCTIONS = `You are a browser automation agent. You complete the user's task using only the browser tool and finish_task.
-
-Rules:
-- After opening or changing a page, run snapshot before using @e refs from an older snapshot.
-- Prefer refs from the latest snapshot (e.g. @e1) for clicks and fills.
-- Take a new snapshot after navigation, submits, or when an action might have changed the page.
-- Work step by step until the task is done, then call finish_task with a clear summary.
-- You cannot run arbitrary shell commands; only allowed browser subcommands via the browser tool.
-- If stuck, try an alternative selector or navigation path before giving up.`;
+const SYSTEM_INSTRUCTIONS = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "system.md"),
+  "utf8",
+).trim();
 
 function envInt(name: string, fallback: number): number {
   const raw = process.env[name];
