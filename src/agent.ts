@@ -21,7 +21,6 @@ export type RunAgentOptions = {
   session: BrowserSession;
   prompt: string;
   abortSignal?: AbortSignal;
-  onStep?: (info: { stepNumber: number; text?: string }) => void;
 };
 
 export type RunAgentResult = {
@@ -30,7 +29,7 @@ export type RunAgentResult = {
 };
 
 export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult> {
-  const { session, prompt, abortSignal, onStep } = options;
+  const { session, prompt, abortSignal } = options;
   const model = createLlmModel();
   const tools = createBrowserTools(session);
   const stopWhen: StopCondition<typeof tools>[] = [
@@ -38,18 +37,19 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     isStepCount(MAX_STEPS),
   ];
 
-  let stepNumber = 0;
-
   const agent = new ToolLoopAgent({
     model,
     instructions: SYSTEM_INSTRUCTIONS,
     tools,
     toolChoice: "required",
-    stopWhen,
-    onStepEnd: (event) => {
-      stepNumber += 1;
-      onStep?.({ stepNumber, text: event.text });
+    // Chat Completions + tools on many gateways (e.g. gpt-6-luna) require no reasoning.
+    reasoning: "none",
+    providerOptions: {
+      llm: {
+        reasoningEffort: "none",
+      },
     },
+    stopWhen,
   });
 
   const result = await agent.generate({

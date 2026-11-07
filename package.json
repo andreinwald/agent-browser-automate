@@ -14,7 +14,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^2.0.0",
+    "@ai-sdk/openai-compatible": "^3.0.36",
     "agent-browser": "^0.41.2",
     "ai": "^7.0.0",
     "dotenv": "^16.4.7",

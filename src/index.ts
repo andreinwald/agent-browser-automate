@@ -39,12 +39,6 @@ async function main(): Promise<void> {
       session,
       prompt,
       abortSignal: abort,
-      onStep: ({ stepNumber, text }) => {
-        const preview = text?.replace(/\s+/g, " ").trim().slice(0, 120);
-        console.error(
-          `[step ${stepNumber}]${preview ? ` ${preview}${text && text.length > 120 ? "…" : ""}` : ""}`,
-        );
-      },
     });
 
     if (result.summary) {

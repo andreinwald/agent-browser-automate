@@ -4,8 +4,14 @@ import type { BrowserSession } from "./browser.js";
 
 export function createBrowserTools(session: BrowserSession) {
   const browser = tool({
-    description: `Run one agent-browser command. Workflow: open a URL, snapshot -i to get @e refs, interact with refs, re-snapshot after navigation or DOM changes. Commands: navigate/read (open, back, forward, reload, snapshot, get); interact (click, fill, type, press, hover, focus, select, check, uncheck, scroll, find); wait/screenshot; tab.`,
+    description: `Run one agent-browser command. Always include description (intent in a few words). Workflow: open a URL, snapshot -i to get @e refs, interact with refs, re-snapshot after navigation or DOM changes. Commands: navigate/read (open, back, forward, reload, snapshot, get); interact (click, fill, type, press, hover, focus, select, check, uncheck, scroll, find); wait/screenshot; tab.`,
     inputSchema: z.object({
+      description: z
+        .string()
+        .min(1)
+        .describe(
+          "Required. A few words on what you are trying to achieve with this command.",
+        ),
       command: z
         .string()
         .describe("agent-browser subcommand, e.g. open, snapshot, click, fill"),
@@ -14,7 +20,9 @@ export function createBrowserTools(session: BrowserSession) {
         .default([])
         .describe("Arguments for the subcommand, e.g. [\"https://example.com\"] or [\"@e1\"]"),
     }),
-    execute: async ({ command, args }) => {
+    execute: async ({ description, command, args }) => {
+      const cmdLine = [command, ...args].join(" ");
+      console.error(`[browser] ${description} — ${cmdLine}`);
       const output = await session.exec(command, args);
       return { output };
     },
