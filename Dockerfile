@@ -13,7 +13,7 @@ RUN apt-get update \
     fonts-freefont-ttf \
   && rm -rf /var/lib/apt/lists/*
 
-ENV STATE_DIR=/state
+ENV STORAGE_DIR=/storage
 ENV AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/chromium
 # Chrome's sandbox is unavailable in a container; /dev/shm is tiny by default.
 ENV AGENT_BROWSER_ARGS="--no-sandbox,--disable-dev-shm-usage,--disable-gpu"

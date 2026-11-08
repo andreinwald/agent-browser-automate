@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { appendFile, mkdir, open, readFile, stat, unlink } from "node:fs/promises";
 import path from "node:path";
-import { RESULTS_PATH, STATE_DIR, TASKS_PATH } from "./config.js";
+import { RESULTS_PATH, STORAGE_DIR, TASKS_PATH } from "./config.js";
 
 export type Task = {
   id: string;
@@ -27,7 +27,7 @@ export async function appendTask(prompt: string): Promise<Task> {
     createdAt: new Date().toISOString(),
   };
   await withFileLock(TASKS_PATH, async () => {
-    await mkdir(STATE_DIR, { recursive: true });
+    await mkdir(STORAGE_DIR, { recursive: true });
     await appendFile(TASKS_PATH, `${JSON.stringify(task)}\n`);
   });
   return task;
@@ -46,7 +46,7 @@ export async function loadDoneIds(): Promise<Set<string>> {
 
 export async function appendResult(result: TaskResult): Promise<void> {
   await withFileLock(RESULTS_PATH, async () => {
-    await mkdir(STATE_DIR, { recursive: true });
+    await mkdir(STORAGE_DIR, { recursive: true });
     await appendFile(RESULTS_PATH, `${JSON.stringify(result)}\n`);
   });
 }
