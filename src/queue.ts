@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { appendFile, mkdir, open, readFile, stat, unlink } from "node:fs/promises";
+import { appendFile, mkdir, open, readFile, readdir, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
-import { RESULTS_PATH, STORAGE_DIR, TASKS_PATH } from "./config.js";
+import { INBOX_DIR, RESULTS_PATH, STORAGE_DIR, TASKS_PATH } from "./config.js";
+
+const CLAIMED_PREFIX = ".claimed-";
 
 export type Task = {
   id: string;
@@ -20,17 +22,50 @@ export type TaskResult = {
   finishedAt: string;
 };
 
-export async function appendTask(prompt: string): Promise<Task> {
-  const task: Task = {
-    id: randomUUID(),
-    prompt,
-    createdAt: new Date().toISOString(),
-  };
+/** Turn plain text files in the inbox into queued tasks. The file name is not the id. */
+export async function ingestInbox(): Promise<void> {
+  await mkdir(INBOX_DIR, { recursive: true });
+  const names = await readdir(INBOX_DIR);
+  for (const name of names) {
+    if (name.startsWith(CLAIMED_PREFIX)) {
+      await commitClaimed(name.slice(CLAIMED_PREFIX.length), path.join(INBOX_DIR, name));
+      continue;
+    }
+    if (name.startsWith(".")) continue;
+    const id = randomUUID();
+    const claimed = path.join(INBOX_DIR, `${CLAIMED_PREFIX}${id}`);
+    try {
+      await rename(path.join(INBOX_DIR, name), claimed);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") continue;
+      throw err;
+    }
+    await commitClaimed(id, claimed);
+  }
+}
+
+async function commitClaimed(id: string, claimedPath: string): Promise<void> {
+  const prompt = (await readFile(claimedPath, "utf8")).trim();
+  if (prompt) {
+    const existing = await loadTasks();
+    if (!existing.some((task) => task.id === id)) {
+      await appendTask({
+        id,
+        prompt,
+        createdAt: new Date().toISOString(),
+      });
+    }
+  }
+  await unlink(claimedPath).catch((err: NodeJS.ErrnoException) => {
+    if (err.code !== "ENOENT") throw err;
+  });
+}
+
+async function appendTask(task: Task): Promise<void> {
   await withFileLock(TASKS_PATH, async () => {
     await mkdir(STORAGE_DIR, { recursive: true });
     await appendFile(TASKS_PATH, `${JSON.stringify(task)}\n`);
   });
-  return task;
 }
 
 export async function loadTasks(): Promise<Task[]> {

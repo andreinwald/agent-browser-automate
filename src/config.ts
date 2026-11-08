@@ -8,6 +8,7 @@ export const POLL_MS = 500;
 
 /** Persistent files. Override the directory with STORAGE_DIR (Docker sets /storage). */
 export const STORAGE_DIR = process.env.STORAGE_DIR?.trim() || "storage";
+export const INBOX_DIR = path.join(STORAGE_DIR, "inbox");
 export const TASKS_PATH = path.join(STORAGE_DIR, "tasks.jsonl");
 export const RESULTS_PATH = path.join(STORAGE_DIR, "results.jsonl");
 export const WORKER_TRACE_PATH = path.join(STORAGE_DIR, "worker.jsonl");

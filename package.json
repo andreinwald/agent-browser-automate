@@ -10,7 +10,6 @@
   "description": "Autonomous browser automation via agent-browser and an LLM tool loop",
   "scripts": {
     "dev": "tsx src/index.ts",
-    "add-task": "tsx src/add-task.ts",
     "build": "tsc && cp src/system.md dist/system.md",
     "start": "node dist/index.js"
   },

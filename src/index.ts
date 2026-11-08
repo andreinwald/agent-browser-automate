@@ -3,7 +3,7 @@ import { runAgent } from "./agent.js";
 import { BrowserSession } from "./browser.js";
 import { MAX_CONCURRENCY, MAX_RUN_MS, POLL_MS } from "./config.js";
 import { promptWithHandoff, readHandoff } from "./handoff.js";
-import { appendResult, loadDoneIds, loadTasks, type Task } from "./queue.js";
+import { appendResult, ingestInbox, loadDoneIds, loadTasks, type Task } from "./queue.js";
 import { errorRecord, taskTrace, workerTrace } from "./trace.js";
 
 function sleep(ms: number): Promise<void> {
@@ -94,6 +94,7 @@ async function main(): Promise<void> {
   await workerTrace().write("started", { concurrency: MAX_CONCURRENCY });
 
   while (!stop) {
+    await ingestInbox();
     const done = await loadDoneIds();
     const tasks = await loadTasks();
     for (const task of tasks) {
