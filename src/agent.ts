@@ -9,6 +9,7 @@ import {
 } from "ai";
 import { MAX_STEPS } from "./config.js";
 import { createLlmModel } from "./llm.js";
+import { errorRecord, jsonClone, type Trace } from "./trace.js";
 import { createBrowserTools } from "./tools.js";
 import type { BrowserSession } from "./browser.js";
 
@@ -20,25 +21,26 @@ const SYSTEM_INSTRUCTIONS = readFileSync(
 export type RunAgentOptions = {
   session: BrowserSession;
   prompt: string;
+  trace: Trace;
   abortSignal?: AbortSignal;
 };
 
 export type RunAgentResult = {
   summary: string | null;
   steps: number;
+  finishReason: string;
 };
 
 export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult> {
-  const { session, prompt, abortSignal } = options;
-  const model = createLlmModel();
-  const tools = createBrowserTools(session);
+  const { session, prompt, trace, abortSignal } = options;
+  const tools = createBrowserTools(session, trace);
   const stopWhen: StopCondition<typeof tools>[] = [
     hasToolCall("finish_task"),
     isStepCount(MAX_STEPS),
   ];
 
   const agent = new ToolLoopAgent({
-    model,
+    model: createLlmModel(),
     instructions: SYSTEM_INSTRUCTIONS,
     tools,
     toolChoice: "required",
@@ -50,6 +52,42 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       },
     },
     stopWhen,
+    include: {
+      requestBody: true,
+      requestMessages: true,
+      responseBody: true,
+    },
+    onLanguageModelCallStart: async (event) => {
+      await trace.write("llm_request", { call: jsonClone(event) });
+    },
+    onLanguageModelCallEnd: async (event) => {
+      await trace.write("llm_response", { call: jsonClone(event) });
+    },
+    onStepEnd: async (step) => {
+      await trace.write("llm_http", {
+        stepNumber: step.stepNumber,
+        finishReason: step.finishReason,
+        rawFinishReason: step.rawFinishReason,
+        text: step.text,
+        reasoningText: step.reasoningText,
+        toolCalls: jsonClone(step.toolCalls),
+        toolResults: jsonClone(step.toolResults),
+        warnings: jsonClone(step.warnings),
+        request: jsonClone(step.request),
+        response: jsonClone(step.response),
+      });
+    },
+    onStepError: async (event) => {
+      await trace.write("step_error", {
+        callId: event.callId,
+        stepNumber: event.stepNumber,
+        provider: event.provider,
+        modelId: event.modelId,
+        instructions: jsonClone(event.instructions),
+        messages: jsonClone(event.messages),
+        error: errorRecord(event.error),
+      });
+    },
   });
 
   const result = await agent.generate({
@@ -62,6 +100,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   return {
     summary: finish?.summary ?? null,
     steps: result.steps.length,
+    finishReason: result.finishReason,
   };
 }
 

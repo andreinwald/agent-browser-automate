@@ -9,17 +9,7 @@ cp .env.example .env   # LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
 docker build -t agent-browser-automate .
 docker run -d --name agent --env-file .env --shm-size=2g \
   -v "$PWD/state:/state" agent-browser-automate
-docker exec agent node dist/add-task.js "Open https://example.com and report the heading"
+docker exec agent node dist/add-task.js "Open news.ycombinator.com and tell me top 5 articles"
 ```
 
-`add-task` prints the task id and returns immediately. Watch `state/results.jsonl`.
-
-## Local (Node 24+, npm 12.2+)
-
-```bash
-npm install && npx agent-browser install
-npm run dev
-npm run add-task -- "Open https://example.com and report the heading"
-```
-
-Queue files are `state/tasks.jsonl` and `state/results.jsonl`.
+`add-task` prints the task id and returns immediately. Watch `state/results.jsonl`. Each task writes its own log at `state/traces/<id>.jsonl` (prompt, every LLM request and response, tool calls, and why it finished). The worker does not print those events.

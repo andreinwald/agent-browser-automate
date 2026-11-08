@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
-const MAX_OUTPUT_CHARS = 24_000;
+export const MAX_OUTPUT_CHARS = 24_000;
 
 export const ALLOWED_COMMANDS = new Set([
   "open",
@@ -108,20 +108,16 @@ function runProcess(launcher: string, args: string[]): Promise<string> {
       const combined = stdout + (stderr ? `\n[stderr]\n${stderr}` : "");
       if (code !== 0) {
         reject(
-          new Error(
-            truncate(
-              `agent-browser exited ${code}\n${combined.trim() || "(no output)"}`,
-            ),
-          ),
+          new Error(`agent-browser exited ${code}\n${combined.trim() || "(no output)"}`),
         );
         return;
       }
-      resolve(truncate(combined.trim() || "(no output)"));
+      resolve(combined.trim() || "(no output)");
     });
   });
 }
 
-function truncate(text: string): string {
+export function truncateOutput(text: string): string {
   if (text.length <= MAX_OUTPUT_CHARS) return text;
   return `${text.slice(0, MAX_OUTPUT_CHARS)}\n…(output truncated)`;
 }

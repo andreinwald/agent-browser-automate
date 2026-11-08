@@ -1,8 +1,9 @@
 import { tool } from "ai";
 import { z } from "zod";
-import type { BrowserSession } from "./browser.js";
+import { truncateOutput, type BrowserSession } from "./browser.js";
+import { errorRecord, type Trace } from "./trace.js";
 
-export function createBrowserTools(session: BrowserSession) {
+export function createBrowserTools(session: BrowserSession, trace: Trace) {
   const browser = tool({
     description: `Run one agent-browser command. Always include description (intent in a few words). Workflow: open a URL, snapshot -i to get @e refs, interact with refs, re-snapshot after navigation or DOM changes. Commands: navigate/read (open, back, forward, reload, snapshot, get); interact (click, fill, type, press, hover, focus, select, check, uncheck, scroll, find); wait/screenshot; tab.`,
     inputSchema: z.object({
@@ -21,10 +22,29 @@ export function createBrowserTools(session: BrowserSession) {
         .describe("Arguments for the subcommand, e.g. [\"https://example.com\"] or [\"@e1\"]"),
     }),
     execute: async ({ description, command, args }) => {
-      const cmdLine = [command, ...args].join(" ");
-      console.error(`[browser] ${description} — ${cmdLine}`);
-      const output = await session.exec(command, args);
-      return { output };
+      try {
+        const output = await session.exec(command, args);
+        await trace.write("tool", {
+          name: "browser",
+          description,
+          command,
+          args,
+          output,
+        });
+        return { output: truncateOutput(output) };
+      } catch (err) {
+        await trace.write("tool_error", {
+          name: "browser",
+          description,
+          command,
+          args,
+          error: errorRecord(err),
+        });
+        if (err instanceof Error) {
+          throw new Error(truncateOutput(err.message));
+        }
+        throw err;
+      }
     },
   });
 

@@ -10,3 +10,4 @@ export const POLL_MS = 500;
 export const STATE_DIR = process.env.STATE_DIR?.trim() || "state";
 export const TASKS_PATH = path.join(STATE_DIR, "tasks.jsonl");
 export const RESULTS_PATH = path.join(STATE_DIR, "results.jsonl");
+export const TRACES_DIR = path.join(STATE_DIR, "traces");
