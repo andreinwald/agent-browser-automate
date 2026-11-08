@@ -20,6 +20,7 @@ const SYSTEM_INSTRUCTIONS = readFileSync(
 
 export type RunAgentOptions = {
   session: BrowserSession;
+  taskId: string;
   prompt: string;
   trace: Trace;
   abortSignal?: AbortSignal;
@@ -32,8 +33,8 @@ export type RunAgentResult = {
 };
 
 export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult> {
-  const { session, prompt, trace, abortSignal } = options;
-  const tools = createBrowserTools(session, trace);
+  const { session, taskId, prompt, trace, abortSignal } = options;
+  const tools = createBrowserTools(session, trace, taskId);
   const stopWhen: StopCondition<typeof tools>[] = [
     hasToolCall("finish_task"),
     isStepCount(MAX_STEPS),

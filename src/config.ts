@@ -10,4 +10,11 @@ export const POLL_MS = 500;
 export const STORAGE_DIR = process.env.STORAGE_DIR?.trim() || "storage";
 export const TASKS_PATH = path.join(STORAGE_DIR, "tasks.jsonl");
 export const RESULTS_PATH = path.join(STORAGE_DIR, "results.jsonl");
-export const TRACES_DIR = path.join(STORAGE_DIR, "traces");
+export const WORKER_TRACE_PATH = path.join(STORAGE_DIR, "worker.jsonl");
+
+export function runDir(taskId: string): string {
+  if (!/^[\w-]+$/.test(taskId)) {
+    throw new Error(`Invalid task id: ${taskId}`);
+  }
+  return path.join(STORAGE_DIR, "runs", taskId);
+}

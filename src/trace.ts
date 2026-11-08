@@ -1,6 +1,6 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { TRACES_DIR } from "./config.js";
+import { WORKER_TRACE_PATH, runDir } from "./config.js";
 
 const REDACT_KEYS =
   /^(api[-_]?key|authorization|proxy-authorization|cookie|set-cookie|secret|password|access[-_]?token|refresh[-_]?token)$/i;
@@ -12,11 +12,11 @@ export type Trace = {
 };
 
 export function taskTrace(taskId: string): Trace {
-  return openTrace(path.join(TRACES_DIR, `${taskId}.jsonl`));
+  return openTrace(path.join(runDir(taskId), "trace.jsonl"));
 }
 
 export function workerTrace(): Trace {
-  return openTrace(path.join(TRACES_DIR, "worker.jsonl"));
+  return openTrace(WORKER_TRACE_PATH);
 }
 
 export function errorRecord(err: unknown): Record<string, unknown> {

@@ -12,4 +12,4 @@ docker run -d --name agent --env-file .env --shm-size=2g \
 docker exec agent node dist/add-task.js "Open news.ycombinator.com and tell me top 5 articles"
 ```
 
-`add-task` prints the task id and returns immediately. Watch `storage/results.jsonl`. Each task writes its own log at `storage/traces/<id>.jsonl` (prompt, every LLM request and response, tool calls, and why it finished). The worker does not print those events.
+`add-task` prints the task id and returns immediately. Watch `storage/results.jsonl`. Each task lives in `storage/runs/<id>/`: `trace.jsonl` is the full log, and `handoff.json` is the note a restart reads so the task continues in a new browser.

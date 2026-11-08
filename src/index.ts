@@ -2,6 +2,7 @@ import "dotenv/config";
 import { runAgent } from "./agent.js";
 import { BrowserSession } from "./browser.js";
 import { MAX_CONCURRENCY, MAX_RUN_MS, POLL_MS } from "./config.js";
+import { promptWithHandoff, readHandoff } from "./handoff.js";
 import { appendResult, loadDoneIds, loadTasks, type Task } from "./queue.js";
 import { errorRecord, taskTrace, workerTrace } from "./trace.js";
 
@@ -13,17 +14,20 @@ async function runTask(task: Task, headed: boolean): Promise<void> {
   const startedAt = new Date().toISOString();
   const session = new BrowserSession({ headed });
   const trace = taskTrace(task.id);
-  await trace.write("received", {
+  const handoff = await readHandoff(task.id);
+  await trace.write(handoff ? "resumed" : "received", {
     id: task.id,
     prompt: task.prompt,
     createdAt: task.createdAt,
     sessionId: session.sessionId,
+    ...(handoff ? { handoff } : {}),
   });
 
   try {
     const result = await runAgent({
       session,
-      prompt: task.prompt,
+      taskId: task.id,
+      prompt: promptWithHandoff(task.prompt, handoff),
       trace,
       abortSignal: AbortSignal.timeout(MAX_RUN_MS),
     });

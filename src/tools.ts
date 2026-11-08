@@ -1,9 +1,10 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { truncateOutput, type BrowserSession } from "./browser.js";
+import { writeHandoff } from "./handoff.js";
 import { errorRecord, type Trace } from "./trace.js";
 
-export function createBrowserTools(session: BrowserSession, trace: Trace) {
+export function createBrowserTools(session: BrowserSession, trace: Trace, taskId: string) {
   const browser = tool({
     description: `Run one agent-browser command. Always include description (intent in a few words). Workflow: open a URL, snapshot -i to get @e refs, interact with refs, re-snapshot after navigation or DOM changes. Commands: navigate/read (open, back, forward, reload, snapshot, get); interact (click, fill, type, press, hover, focus, select, check, uncheck, scroll, find); wait/screenshot; tab.`,
     inputSchema: z.object({
@@ -48,6 +49,24 @@ export function createBrowserTools(session: BrowserSession, trace: Trace) {
     },
   });
 
+  const handoff = tool({
+    description:
+      "Leave a short note for a restarted run. The old tab will be gone. Call this when progress changes, and before any action that must not happen twice.",
+    inputSchema: z.object({
+      url: z.string().min(1).describe("Page to open if the run restarts"),
+      done: z.string().min(1).describe("What is already finished"),
+      left: z.string().min(1).describe("What remains"),
+      doNotRepeat: z
+        .string()
+        .describe("Actions that already happened and must not be repeated. Empty if none."),
+    }),
+    execute: async (note) => {
+      const saved = await writeHandoff(taskId, note);
+      await trace.write("handoff", { handoff: saved });
+      return { saved: true };
+    },
+  });
+
   const finish_task = tool({
     description:
       "Call when the user's task is complete. Provide a concise summary of what you did and the outcome.",
@@ -57,7 +76,7 @@ export function createBrowserTools(session: BrowserSession, trace: Trace) {
     // No execute — stops the agent loop when the model calls this tool.
   });
 
-  return { browser, finish_task };
+  return { browser, handoff, finish_task };
 }
 
 export type AgentTools = ReturnType<typeof createBrowserTools>;
