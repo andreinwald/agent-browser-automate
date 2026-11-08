@@ -1,0 +1,10 @@
+services:
+  agent:
+    build: .
+    image: agent-browser-automate
+    container_name: agent
+    env_file: .env
+    shm_size: 2gb
+    volumes:
+      - ./storage:/storage
+    restart: unless-stopped
