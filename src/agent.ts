@@ -22,6 +22,7 @@ export type RunAgentOptions = {
   session: BrowserSession;
   taskId: string;
   prompt: string;
+  startedAt: string;
   trace: Trace;
   abortSignal?: AbortSignal;
 };
@@ -33,7 +34,8 @@ export type RunAgentResult = {
 };
 
 export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult> {
-  const { session, taskId, prompt, trace, abortSignal } = options;
+  const { session, taskId, prompt, startedAt, trace, abortSignal } = options;
+  const startedMs = Date.parse(startedAt);
   const tools = createBrowserTools(session, trace, taskId);
   const stopWhen: StopCondition<typeof tools>[] = [
     hasToolCall("finish_task"),
@@ -53,6 +55,19 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       },
     },
     stopWhen,
+    prepareStep: ({ stepNumber, messages }) => {
+      if (stepNumber === 0) return {};
+      const elapsedSeconds = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
+      return {
+        messages: [
+          ...messages.filter((message) => !isTaskTimeMessage(message)),
+          {
+            role: "user",
+            content: `Task time: ${elapsedSeconds} seconds since this task started.`,
+          },
+        ],
+      };
+    },
     include: {
       requestBody: true,
       requestMessages: true,
@@ -103,6 +118,14 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     steps: result.steps.length,
     finishReason: result.finishReason,
   };
+}
+
+function isTaskTimeMessage(message: { role: string; content: unknown }): boolean {
+  return (
+    message.role === "user" &&
+    typeof message.content === "string" &&
+    message.content.startsWith("Task time:")
+  );
 }
 
 function findFinishTaskCall(result: {

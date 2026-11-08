@@ -67,6 +67,18 @@ export function createBrowserTools(session: BrowserSession, trace: Trace, taskId
     },
   });
 
+  const sleep = tool({
+    description: "Wait for a number of seconds before the next action.",
+    inputSchema: z.object({
+      seconds: z.number().positive().describe("How many seconds to wait"),
+    }),
+    execute: async ({ seconds }, { abortSignal }) => {
+      await trace.write("tool", { name: "sleep", seconds });
+      await waitSeconds(seconds, abortSignal);
+      return { sleptSeconds: seconds };
+    },
+  });
+
   const finish_task = tool({
     description:
       "Call when the user's task is complete. Provide a concise summary of what you did and the outcome.",
@@ -76,7 +88,26 @@ export function createBrowserTools(session: BrowserSession, trace: Trace, taskId
     // No execute — stops the agent loop when the model calls this tool.
   });
 
-  return { browser, handoff, finish_task };
+  return { browser, sleep, handoff, finish_task };
+}
+
+function waitSeconds(seconds: number, abortSignal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(finish, seconds * 1000);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortSignal?.reason ?? new Error("aborted"));
+    };
+    function finish() {
+      abortSignal?.removeEventListener("abort", onAbort);
+      resolve();
+    }
+    if (abortSignal?.aborted) {
+      onAbort();
+      return;
+    }
+    abortSignal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 export type AgentTools = ReturnType<typeof createBrowserTools>;

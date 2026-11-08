@@ -28,6 +28,7 @@ async function runTask(task: Task, headed: boolean): Promise<void> {
       session,
       taskId: task.id,
       prompt: promptWithHandoff(task.prompt, handoff),
+      startedAt,
       trace,
       abortSignal: AbortSignal.timeout(MAX_RUN_MS),
     });
