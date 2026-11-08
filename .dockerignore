@@ -3,3 +3,5 @@ dist
 .git
 .env
 *.md
+!src/system.md
+state
