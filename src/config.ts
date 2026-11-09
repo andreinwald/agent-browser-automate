@@ -11,6 +11,7 @@ export const STORAGE_DIR = process.env.STORAGE_DIR?.trim() || "storage";
 export const INBOX_DIR = path.join(STORAGE_DIR, "inbox");
 export const TASKS_PATH = path.join(STORAGE_DIR, "tasks.jsonl");
 export const RESULTS_PATH = path.join(STORAGE_DIR, "results.jsonl");
+export const KILL_PATH = path.join(STORAGE_DIR, "kill");
 export const WORKER_TRACE_PATH = path.join(STORAGE_DIR, "worker.jsonl");
 
 export function runDir(taskId: string): string {
