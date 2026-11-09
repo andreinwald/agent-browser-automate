@@ -2,6 +2,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import { truncateOutput, type BrowserSession } from "./browser.js";
 import { writeHandoff } from "./handoff.js";
+import { storeSnapshot } from "./snapshots.js";
 import { errorRecord, type Trace } from "./trace.js";
 
 export function createBrowserTools(session: BrowserSession, trace: Trace, taskId: string) {
@@ -25,12 +26,13 @@ export function createBrowserTools(session: BrowserSession, trace: Trace, taskId
     execute: async ({ description, command, args }) => {
       try {
         const output = await session.exec(command, args);
+        const snapshot = command === "snapshot" ? await storeSnapshot(taskId, output) : undefined;
         await trace.write("tool", {
           name: "browser",
           description,
           command,
           args,
-          output,
+          ...(snapshot ? { snapshot } : { output }),
         });
         return { output: truncateOutput(output) };
       } catch (err) {

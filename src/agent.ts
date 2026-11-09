@@ -42,6 +42,19 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
     isStepCount(MAX_STEPS),
   ];
 
+  let sentMessages: unknown[] = [];
+  const addedMessages = (current: unknown): unknown[] => {
+    const messages = Array.isArray(current) ? (jsonClone(current) as unknown[]) : [];
+    let same = 0;
+    const limit = Math.min(sentMessages.length, messages.length);
+    for (; same < limit; same += 1) {
+      if (JSON.stringify(sentMessages[same]) !== JSON.stringify(messages[same])) break;
+    }
+    const added = messages.slice(same);
+    sentMessages = messages;
+    return added;
+  };
+
   const agent = new ToolLoopAgent({
     model: createLlmModel(),
     instructions: SYSTEM_INSTRUCTIONS,
@@ -69,12 +82,15 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
       };
     },
     include: {
-      requestBody: true,
-      requestMessages: true,
+      requestBody: false,
+      requestMessages: false,
       responseBody: true,
     },
     onLanguageModelCallStart: async (event) => {
-      await trace.write("llm_request", { call: jsonClone(event) });
+      const messages = addedMessages(event.messages);
+      await trace.write("llm_request", {
+        call: jsonClone({ ...event, messages }),
+      });
     },
     onLanguageModelCallEnd: async (event) => {
       await trace.write("llm_response", { call: jsonClone(event) });
@@ -89,18 +105,17 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
         toolCalls: jsonClone(step.toolCalls),
         toolResults: jsonClone(step.toolResults),
         warnings: jsonClone(step.warnings),
-        request: jsonClone(step.request),
         response: jsonClone(step.response),
       });
     },
     onStepError: async (event) => {
+      const messages = addedMessages(event.messages);
       await trace.write("step_error", {
         callId: event.callId,
         stepNumber: event.stepNumber,
         provider: event.provider,
         modelId: event.modelId,
-        instructions: jsonClone(event.instructions),
-        messages: jsonClone(event.messages),
+        ...(messages.length > 0 ? { messages } : {}),
         error: errorRecord(event.error),
       });
     },

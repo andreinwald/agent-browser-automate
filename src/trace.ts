@@ -5,6 +5,22 @@ import { WORKER_TRACE_PATH, runDir } from "./config.js";
 const REDACT_KEYS =
   /^(api[-_]?key|authorization|proxy-authorization|cookie|set-cookie|secret|password|access[-_]?token|refresh[-_]?token)$/i;
 
+const snapshotTexts: Array<{ text: string; marker: string }> = [];
+
+/** Remember snapshot text so later trace lines store a file marker instead of the page. */
+export function noteSnapshotText(text: string, marker: string): void {
+  if (!text) return;
+  snapshotTexts.push({ text, marker });
+}
+
+function redactSnapshotText(value: string): string {
+  let out = value;
+  for (const { text, marker } of snapshotTexts) {
+    if (out.includes(text)) out = out.replaceAll(text, marker);
+  }
+  return out;
+}
+
 const tails = new Map<string, Promise<void>>();
 
 export type Trace = {
@@ -80,9 +96,8 @@ function replacer(): (key: string, val: unknown) => unknown {
     if (key && REDACT_KEYS.test(key)) return "[redacted]";
     if (typeof val === "bigint") return val.toString();
     if (typeof val === "function" || typeof val === "symbol") return undefined;
-    if (typeof val === "string" || typeof val === "number" || typeof val === "boolean" || val == null) {
-      return val;
-    }
+    if (typeof val === "string") return redactSnapshotText(val);
+    if (typeof val === "number" || typeof val === "boolean" || val == null) return val;
     if (val instanceof Error) {
       return { name: val.name, message: val.message, stack: val.stack };
     }

@@ -12,4 +12,4 @@ docker compose up -d --build
 
 `docker compose stop` pauses the worker. `docker compose start` continues from `storage/`.
 
-`add-task.sh` drops the text into `storage/inbox/` and returns. The worker assigns the id and appends `storage/tasks.jsonl`. Watch `storage/results.jsonl`. Each task lives in `storage/runs/<id>/`: `trace.jsonl` is the full log, and `handoff.json` is the note a restart reads so the task continues in a new browser.
+`add-task.sh` drops the text into `storage/inbox/` and returns. The worker assigns the id and appends `storage/tasks.jsonl`. Watch `storage/results.jsonl`. Each task lives in `storage/runs/<id>/`: `trace.jsonl` is the log, `snapshots/` holds each page snapshot as a file named with the date and time, and `handoff.json` is the note a restart reads so the task continues in a new browser.
